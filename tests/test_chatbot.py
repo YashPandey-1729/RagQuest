@@ -1,3 +1,5 @@
+import io
+import json
 import os
 import sqlite3
 import unittest
@@ -5,7 +7,7 @@ from unittest.mock import patch
 
 from src.config import INDEX
 from src.analytics import run_sql
-from src.answering import citation_errors, investigate
+from src.answering import citation_errors, complete, configured, investigate
 from src.retrieval import search
 from src.ingestion import readonly
 
@@ -99,3 +101,19 @@ class CitationTests(unittest.TestCase):
 
     def test_unexecuted_calculation_reference_is_rejected(self):
         self.assertTrue(citation_errors('Fact [CALC: 2]', [], [{'rows': [(60,)]}]))
+
+
+class OllamaTests(unittest.TestCase):
+    def test_local_planner_uses_ollama_json_schema_without_credentials(self):
+        config = {'LLM_PROVIDER': 'ollama', 'LLM_MODEL': 'gemma4:e4b', 'LLM_API_KEY': '',
+                  'LLM_BASE_URL': 'http://127.0.0.1:11434'}
+        response = io.BytesIO(b'{"message":{"content":"{\\"sql\\": [], \\"queries\\": []}"}}')
+        with patch.dict(os.environ, config), patch('urllib.request.urlopen', return_value=response) as request:
+            self.assertTrue(configured())
+            self.assertEqual(json.loads(complete('Plan in JSON', 'Question', True)), {'sql': [], 'queries': []})
+        sent = request.call_args.args[0]
+        self.assertEqual(sent.full_url, 'http://127.0.0.1:11434/api/chat')
+        self.assertIsNone(sent.get_header('Authorization'))
+        payload = json.loads(sent.data)
+        self.assertFalse(payload['think'])
+        self.assertEqual(payload['format']['required'], ['queries', 'sql'])

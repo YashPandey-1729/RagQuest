@@ -21,9 +21,45 @@ for implementation stages.
 
 ## Enable generated answers
 
+### Local model with Ollama
+
+Install [Ollama](https://ollama.com/download), start it, and run `ollama pull gemma4:e4b`.
+Set the following values in the local `.env` file and restart Streamlit.
+
+```dotenv
+LLM_PROVIDER=ollama
+LLM_MODEL=gemma4:e4b
+LLM_BASE_URL=http://127.0.0.1:11434
+LLM_API_KEY=
+```
+
+The model runs on your computer without per-request fees or an API key. Allow
+time for the model download and the first answer. The app uses Ollama's local
+chat endpoint with a 16,384-token context for the question and source excerpts.
+If Ollama's GPU runner fails, set `LLM_OLLAMA_CPU_ONLY=1` in `.env` to run on
+the CPU. This can increase answer times.
+
+On Windows, you can also try the Vulkan backend without changing the running
+Ollama app. Start a separate server in PowerShell:
+
+```powershell
+$env:OLLAMA_HOST = '127.0.0.1:11435'
+$env:OLLAMA_VULKAN = '1'
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OLLAMA_NO_CLOUD = '1'
+$env:OLLAMA_NUM_PARALLEL = '1'
+ollama serve
+```
+
+Leave that server running. Set `LLM_BASE_URL=http://127.0.0.1:11435` and
+`LLM_OLLAMA_CPU_ONLY=0` in `.env`, then restart RagQuest.
+
+### Hosted API
+
 Edit the local `.env` file:
 
 ```dotenv
+LLM_PROVIDER=hosted
 LLM_API_KEY=your-provider-key
 LLM_MODEL=gpt-4.1-mini
 LLM_BASE_URL=https://api.openai.com/v1

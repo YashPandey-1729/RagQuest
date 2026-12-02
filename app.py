@@ -6,7 +6,7 @@ import streamlit as st
 from dotenv import load_dotenv
 from src.config import INDEX, ROOT, PROCESSED
 from src.ingestion import readonly
-from src.answering import configured, investigate
+from src.answering import configured, investigate, uses_ollama
 from src.analytics import run_sql, schema
 
 load_dotenv(ROOT / '.env')
@@ -19,7 +19,10 @@ if not INDEX.exists():
 
 with st.sidebar:
     st.header('Investigation controls')
-    st.success('Model configured — API access checked when answering' if configured() else 'Evidence search mode — no API key needed')
+    if configured():
+        st.success('Local Ollama model configured' if uses_ollama() else 'Hosted model configured')
+    else:
+        st.info('Evidence search mode. Configure a model to generate answers.')
     kind = st.selectbox('Source', ['All', 'DOC', 'EMAIL', 'SLACK', 'SQL', 'LOG'])
     since = st.text_input('From UTC (optional)', placeholder='2026-11-01T00:00:00Z')
     until = st.text_input('Through UTC (optional)', placeholder='2026-11-25T23:59:59Z')
@@ -27,7 +30,8 @@ with st.sidebar:
     if st.button('New investigation'):
         st.session_state.messages = []
         st.rerun()
-    st.caption('Add LLM_API_KEY and LLM_MODEL to .env, then restart, to enable generated answers.')
+    if not configured():
+        st.caption('See the README for local Ollama or hosted API setup.')
 
 chat, analytics, coverage = st.tabs(['Ask RagQuest', 'SQL workbench', 'Dataset coverage'])
 

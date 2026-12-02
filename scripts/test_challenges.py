@@ -22,7 +22,7 @@ def main():
     args = parser.parse_args()
     load_dotenv(ROOT / '.env')
     if args.live and not configured():
-        parser.error('Set LLM_API_KEY and LLM_MODEL in the local .env before running live tests.')
+        parser.error('Configure a local Ollama model or hosted API in .env before running live tests.')
 
     cases = [json.loads(line) for line in (ROOT / 'evaluation/challenge.jsonl').read_text(encoding='utf-8').splitlines()]
     results = []

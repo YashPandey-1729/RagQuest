@@ -49,7 +49,17 @@ ollama serve
 Leave that server running. Set `OLLAMA_BASE_URL=http://127.0.0.1:11435` in `.env`
 with `OLLAMA_CPU_ONLY=0`, then restart RagQuest.
 
-Leave `OLLAMA_MODEL` blank to use evidence search and the SQL workbench alone.
+Without Ollama, evidence search and the SQL workbench still run. RagQuest can
+also answer supported investigations directly from SQLite and source documents.
+These cover gateway reconciliation
+for a UTC day, agency payout rankings, incident postmortems, DMCA suspensions,
+and Partner payout prerequisites. Other questions use Ollama when configured.
+
+Gateway reconciliation selects successful `PAYMENT_CAPTURED` events and counts
+the earliest successful capture per transaction within the day. The comparison
+counts every successful gateway event row, including repeated lifecycle events.
+Both totals are calculated in integer paise. The answer displays its SQL and
+bound UTC date range.
 
 ## Architecture
 
@@ -113,11 +123,11 @@ retrieval. Missing semantic indexes cause a visible fallback to keyword search.
 .venv\Scripts\python -m pip check
 ```
 
-Add `--live` to `scripts/test_challenges.py` after starting Ollama. The
-five questions cover incident timelines, policy enforcement, payment
-reconciliation, agency payouts, and eligibility versus recorded status. The
-live report contains generated answers and independent references for manual
-review. The reference answers and SQL are kept out of model prompts.
+The five-question challenge checks answer facts, required citations, and
+independent reference SQL. The report includes each answer, its executed
+queries, and any missing facts. Add `--live` to allow Ollama for questions
+outside the structured investigations. The reference answers and SQL are kept
+out of the chatbot.
 
 The first local verification indexed **44 files / 52,443 evidence records** with
 no extraction warnings. All 19 regression tests and the 12 development retrieval

@@ -22,7 +22,7 @@ with st.sidebar:
     if configured():
         st.success('Local Ollama model configured')
     else:
-        st.info('Evidence search mode. Configure a model to generate answers.')
+        st.info('Evidence search and SQL answers. Configure Ollama for open-ended questions.')
     kind = st.selectbox('Source', ['All', 'DOC', 'EMAIL', 'SLACK', 'SQL', 'LOG'])
     since = st.text_input('From UTC (optional)', placeholder='2026-11-01T00:00:00Z')
     until = st.text_input('Through UTC (optional)', placeholder='2026-11-25T23:59:59Z')
@@ -43,6 +43,9 @@ def display_result(result):
     for index, calculation in enumerate(result['calculations'], 1):
         with st.expander(f'[CALC: {index}] · executed SQL'):
             st.code(calculation['sql'], language='sql')
+            if calculation.get('parameters'):
+                st.caption('Bound parameters')
+                st.json(calculation['parameters'])
             st.dataframe([dict(zip(calculation['columns'], r)) for r in calculation['rows']], width='stretch')
             if calculation['truncated']:
                 st.warning('Result limited to 200 rows. This is not the complete result set.')

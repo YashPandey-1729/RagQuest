@@ -8,6 +8,7 @@ import urllib.request
 from urllib.parse import urlsplit
 
 from .analytics import run_sql, schema
+from .investigations import match_investigation
 from .retrieval import search
 
 
@@ -63,10 +64,22 @@ def citation_errors(answer, evidence, calculations=()):
     return errors
 
 
-def investigate(question, history=None, kind=None, since='', until=''):
+def investigate(question, history=None, kind=None, since='', until='', *, use_model=True):
     evidence, notes = search(question, kind=kind, since=since, until=until)
     result = {'question': question, 'answer': '', 'evidence': evidence, 'calculations': [], 'notes': notes, 'mode': 'evidence'}
-    if not configured():
+    if not (kind or since or until):
+        try:
+            investigation = match_investigation(question)
+        except (sqlite3.Error, ValueError, OverflowError):
+            investigation = None
+        if investigation:
+            cited = {row['citation']: row for row in investigation.evidence}
+            sources = list(cited.values()) + [row for row in evidence if row['citation'] not in cited]
+            if not citation_errors(investigation.answer, sources, investigation.calculations):
+                result.update(answer=investigation.answer, evidence=sources,
+                              calculations=investigation.calculations, mode='structured')
+                return result
+    if not use_model or not configured():
         result['answer'] = ('Relevant evidence is listed below. Set OLLAMA_MODEL in .env to generate answers. '
                             'Search matches alone do not establish an answer.' if evidence else 'No matching evidence found. Try an exact ID, name, or a shorter question.')
         return result

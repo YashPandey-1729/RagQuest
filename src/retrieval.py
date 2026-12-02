@@ -5,13 +5,34 @@ import re
 from functools import lru_cache
 
 from .config import INDEX, PROCESSED
-from .ingestion import readonly
+from .ingestion import CHUNK_OVERLAP, readonly
 
 STOP = set('a an the is are was were who what when where why how of for to in on at and or with from did does do this that which please tell me about'.split())
 
 
 def terms(query):
     return list(dict.fromkeys(t for t in re.findall(r'[\w]+(?:[-.@:/][\w]+)*', query) if t.lower() not in STOP and len(t) > 1))[:30]
+
+
+def include_page_context(db, hit):
+    if hit['kind'] != 'DOC':
+        return hit
+    # Several indexed fragments can share the same page or section citation.
+    pieces = db.execute(
+        'SELECT text FROM rq_evidence WHERE citation=? AND id BETWEEN ? AND ? ORDER BY id',
+        (hit['citation'], hit['id'] - 1, hit['id'] + 1),
+    ).fetchall()
+    if len(pieces) < 2:
+        return hit
+    combined = pieces[0][0]
+    for (piece,) in pieces[1:]:
+        if combined.endswith(piece[:CHUNK_OVERLAP]):
+            combined += piece[CHUNK_OVERLAP:]
+        else:
+            combined += '\n\n' + piece
+    limit = 4600
+    start = max(0, min(combined.find(hit['text']), len(combined) - limit))
+    return {**hit, 'text': combined[start:start + limit]}
 
 
 @lru_cache(maxsize=2)
@@ -108,4 +129,4 @@ def search(question, limit=12, kind=None, since='', until='', semantic=True):
                     for row in db.execute('SELECT * FROM rq_evidence WHERE thread=? ORDER BY timestamp LIMIT 4', (hit['thread'],)):
                         if row['citation'] not in seen:
                             selected.append(dict(row)); seen.add(row['citation'])
-        return selected, notes
+        return [include_page_context(db, row) for row in selected], notes

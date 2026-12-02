@@ -28,6 +28,13 @@ class ChatbotTests(unittest.TestCase):
         rows, _ = search('Who is Siddharth Kapoor?', semantic=False)
         self.assertIn('[SQL: employees:EMP-001]', [r['citation'] for r in rows])
 
+    def test_one_document_citation_supplies_both_fragments_of_retention_schedule(self):
+        rows, _ = search('Data Retention and Audit Logging Policy auth_access.log payment_gateway.csv KYC')
+        source = next(row for row in rows if row['citation'] == '[DOC: Data_Retention_and_Audit_Logging_Policy.pdf#p1]')
+        self.assertIn('auth_access.log', source['text'])
+        self.assertIn('Active tenure + 5 Years', source['text'])
+        self.assertEqual(sum(row['citation'] == source['citation'] for row in rows), 1)
+
     def test_type_and_time_filters_are_applied(self):
         rows, _ = search('EMP-001', kind='LOG', since='2026-11-01T00:00:00Z', until='2026-11-25T23:59:59Z')
         self.assertTrue(rows)
@@ -79,6 +86,15 @@ class ChatbotTests(unittest.TestCase):
             result = investigate('Who is Siddharth Kapoor?')
         self.assertEqual(result['mode'], 'evidence')
         self.assertIn('validation failed', ' '.join(result['notes']))
+
+    def test_markdown_escapes_do_not_invalidate_a_real_citation(self):
+        question = 'What does the Data Retention and Audit Logging Policy say about auth_access.log?'
+        answer = r'Seven years. [DOC: Data\_Retention\_and\_Audit\_Logging\_Policy.pdf#p1]'
+        with patch.dict(os.environ, {'OLLAMA_MODEL': 'test'}), patch(
+                'src.answering.complete', side_effect=['{"queries":[],"sql":[]}', answer]):
+            result = investigate(question)
+        self.assertEqual(result['mode'], 'generated')
+        self.assertIn('[DOC: Data_Retention_and_Audit_Logging_Policy.pdf#p1]', result['answer'])
 
     def test_sql_aggregate_can_reference_executed_calculation(self):
         with patch.dict(os.environ, {'OLLAMA_MODEL': 'test'}), patch(

@@ -22,7 +22,10 @@ def readonly(path):
     return sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True, factory=ReadOnlyConnection)
 
 
-def chunks(text, size=2200, overlap=250):
+CHUNK_OVERLAP = 250
+
+
+def chunks(text, size=2200, overlap=CHUNK_OVERLAP):
     text = text.strip()
     for start in range(0, len(text), size - overlap):
         yield text[start:start + size]

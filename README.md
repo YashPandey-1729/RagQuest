@@ -54,6 +54,9 @@ also answer supported investigations directly from SQLite and source documents.
 These cover gateway reconciliation
 for a UTC day, agency payout rankings, incident postmortems, DMCA suspensions,
 and Partner payout prerequisites. Other questions use Ollama when configured.
+Additional investigations cover incident notification delays and telemetry,
+two-level reporting chains, permission status at UTC midnight, gateway event
+histories and totals, monthly gift rankings, and retention schedules.
 
 Gateway reconciliation selects successful `PAYMENT_CAPTURED` events and counts
 the earliest successful capture per transaction within the day. The comparison
@@ -128,6 +131,17 @@ independent reference SQL. The report includes each answer, its executed
 queries, and any missing facts. Add `--live` to allow Ollama for questions
 outside the structured investigations. The reference answers and SQL are kept
 out of the chatbot.
+
+To rerun the 15-question unseen-quiz exercise:
+
+```powershell
+.venv\Scripts\python scripts/test_challenges.py --cases evaluation/unseen.jsonl
+```
+
+The report is written to `data/processed/unseen_offline.json`. Add `--live` to
+allow Ollama for any questions that need it and produce `unseen_live.json`.
+The baseline passed 8 of 15 cases. All 15 passed after fixing the failures and
+are now part of the regression suite.
 
 The first local verification indexed **44 files / 52,443 evidence records** with
 no extraction warnings. All 19 regression tests and the 12 development retrieval

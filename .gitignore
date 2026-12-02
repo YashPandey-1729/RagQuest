@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.streamlit/secrets.toml
+data/raw/
+data/processed/
+indexes/
+.cache/
+.pytest_cache/

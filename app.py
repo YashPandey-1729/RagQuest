@@ -37,7 +37,7 @@ def display_result(result):
     for note in result['notes']:
         st.warning(note)
     for index, calculation in enumerate(result['calculations'], 1):
-        with st.expander(f'Calculation {index} · executed SQL'):
+        with st.expander(f'[CALC: {index}] · executed SQL'):
             st.code(calculation['sql'], language='sql')
             st.dataframe([dict(zip(calculation['columns'], r)) for r in calculation['rows']], width='stretch')
             if calculation['truncated']:

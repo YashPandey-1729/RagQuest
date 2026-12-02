@@ -25,12 +25,13 @@ Edit the local `.env` file:
 
 ```dotenv
 LLM_API_KEY=your-provider-key
-LLM_MODEL=your-provider-model-id
+LLM_MODEL=gpt-4.1-mini
 LLM_BASE_URL=https://api.openai.com/v1
 ```
 
 Use a provider supporting the Chat Completions API and JSON response format.
-Choose an available model in your provider account. Restart Streamlit after
+For OpenAI, create a key at [API Keys](https://platform.openai.com/api-keys).
+For a different provider, use its endpoint and an available model ID. Restart Streamlit after
 changing configuration. Never commit `.env` or paste credentials into chat.
 Dataset excerpts and executed query results are sent to your configured model
 service when generation is enabled. Requests can incur provider charges.
@@ -60,6 +61,7 @@ Question -> identity aliases -> keyword search (+ optional semantic fusion)
   retrieved evidence only, not a complete event history.
 - SQL uses a read-only connection, table/function allowlists, a three-second
   execution budget, and a visible 200-row display limit.
+- A `[CALC: N]` reference points to an executed query and its displayed results.
 - The UI provides source/date filters, query inspection, coverage counts, and
   downloadable answers with evidence. Date filters affect retrieved event
   records; analytical queries show their own explicit conditions.
@@ -95,8 +97,15 @@ retrieval. Missing semantic indexes cause a visible fallback to keyword search.
 ```powershell
 .venv\Scripts\python -m unittest discover -s tests -v
 .venv\Scripts\python scripts/evaluate.py
+.venv\Scripts\python scripts/test_challenges.py
 .venv\Scripts\python -m pip check
 ```
+
+Add `--live` to `scripts/test_challenges.py` after configuring your model. The
+five questions cover incident timelines, policy enforcement, payment
+reconciliation, agency payouts, and eligibility versus recorded status. The
+live report contains generated answers and independent references for manual
+review. The reference answers and SQL are kept out of model prompts.
 
 The first local verification indexed **44 files / 52,443 evidence records** with
 no extraction warnings. All 19 regression tests and the 12 development retrieval

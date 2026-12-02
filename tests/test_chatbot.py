@@ -74,6 +74,14 @@ class ChatbotTests(unittest.TestCase):
         self.assertEqual(result['mode'], 'evidence')
         self.assertIn('validation failed', ' '.join(result['notes']))
 
+    def test_sql_aggregate_can_reference_executed_calculation(self):
+        with patch.dict(os.environ, {'LLM_API_KEY': 'test', 'LLM_MODEL': 'test'}), patch(
+                'src.answering.complete', side_effect=['{"queries":[],"sql":["SELECT COUNT(*) FROM employees"]}',
+                'The dataset contains 60 employees. [CALC: 1]']):
+            result = investigate('How many employees are in the database?')
+        self.assertEqual(result['mode'], 'generated')
+        self.assertEqual(result['calculations'][0]['rows'], [(60,)])
+
     def test_api_failure_preserves_search(self):
         with patch.dict(os.environ, {'LLM_API_KEY': 'test', 'LLM_MODEL': 'test'}), patch(
                 'src.answering.complete', side_effect=RuntimeError('Service unavailable')):
@@ -88,3 +96,6 @@ class CitationTests(unittest.TestCase):
         self.assertEqual(citation_errors('Fact [EMAIL: EM-0001]', evidence), [])
         self.assertTrue(citation_errors('Fact [EMAIL: EM-9999]', evidence))
         self.assertTrue(citation_errors('Unsupported fact', evidence))
+
+    def test_unexecuted_calculation_reference_is_rejected(self):
+        self.assertTrue(citation_errors('Fact [CALC: 2]', [], [{'rows': [(60,)]}]))

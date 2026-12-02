@@ -19,7 +19,7 @@ if not INDEX.exists():
 
 with st.sidebar:
     st.header('Investigation controls')
-    st.success('Model connected via configuration' if configured() else 'Evidence search mode — no API key needed')
+    st.success('Model configured — API access checked when answering' if configured() else 'Evidence search mode — no API key needed')
     kind = st.selectbox('Source', ['All', 'DOC', 'EMAIL', 'SLACK', 'SQL', 'LOG'])
     since = st.text_input('From UTC (optional)', placeholder='2026-11-01T00:00:00Z')
     until = st.text_input('Through UTC (optional)', placeholder='2026-11-25T23:59:59Z')

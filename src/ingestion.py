@@ -10,8 +10,16 @@ from pathlib import Path
 from .config import RAW, PROCESSED, INDEX
 
 
+class ReadOnlyConnection(sqlite3.Connection):
+    def __exit__(self, *args):
+        try:
+            return super().__exit__(*args)
+        finally:
+            self.close()
+
+
 def readonly(path):
-    return sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True)
+    return sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True, factory=ReadOnlyConnection)
 
 
 def chunks(text, size=2200, overlap=250):

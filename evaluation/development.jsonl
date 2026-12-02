@@ -1,0 +1,12 @@
+{"question":"Who is Siddharth Kapoor?","citation_contains":"[SQL: employees:EMP-001]"}
+{"question":"EMP-005","citation_contains":"[SQL: employees:EMP-005]"}
+{"question":"CR-159","citation_contains":"[SQL: creators:CR-159]"}
+{"question":"EM-0001","citation_contains":"[EMAIL: EM-0001]"}
+{"question":"SL-0001","citation_contains":"[SLACK: SL-0001]"}
+{"question":"Data breach response playbook","citation_contains":"Data_Breach_Response_Playbook.pdf"}
+{"question":"Partner monetization KYC quarterly watch hours","citation_contains":"MWI_Creator_Monetization_Policy_v4.pdf"}
+{"question":"Cloud configuration standard","citation_contains":"Cloud_Configuration_Standard.pdf"}
+{"question":"RTMP ingest architecture","citation_contains":"MWI_RTMP_Ingest_Architecture_v2.pdf"}
+{"question":"Payment gateway integration","citation_contains":"Payment_Gateway_Integration_Spec.pdf"}
+{"question":"Copyright DMCA compliance","citation_contains":"Copyright_and_DMCA_Compliance_SOP.pdf"}
+{"question":"Data retention audit logging policy","citation_contains":"Data_Retention_and_Audit_Logging_Policy.pdf"}

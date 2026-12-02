@@ -62,6 +62,14 @@ def search(question, limit=12, kind=None, since='', until='', semantic=True):
                           'WHERE rq_fts MATCH ?' + suffix + ' ORDER BY score LIMIT 60', params).fetchall()
         records = {r['id']: dict(r) for r in rows}
         scores = {r['id']: 1 / (60 + rank) for rank, r in enumerate(rows, 1)}
+        # Exact record identity outranks incidental mentions in long logs or README examples.
+        for token in tokens:
+            if re.fullmatch(r'[A-Z]{1,8}-[A-Za-z0-9-]+', token):
+                exact = db.execute('SELECT e.* FROM rq_evidence e WHERE (citation LIKE ? OR citation LIKE ?)' + suffix,
+                                   ['%:' + token + ']', '%: ' + token + ']', *params[1:]]).fetchall()
+                for row in exact:
+                    records[row['id']] = dict(row)
+                    scores[row['id']] = scores.get(row['id'], 0) + 1
         model_name = os.environ.get('EMBEDDING_MODEL')
         if semantic and model_name and not (kind or since or until):
             try:

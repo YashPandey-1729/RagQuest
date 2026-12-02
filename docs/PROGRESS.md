@@ -6,3 +6,20 @@
 4. Verification: automated checks, evaluation workflow, setup documentation.
 
 Each completed stage is verified and committed separately.
+
+## Completed stages
+
+| Stage | Commit | Verification |
+| --- | --- | --- |
+| Foundation | `6a6590d` | Dataset fetched at pinned commit; 44 file checksums recorded |
+| Ingestion | `0fabeee` | 52,443 evidence records; five integrity tests passed |
+| Chatbot | `1779177` | Chat AppTest passed; retrieval and SQL smoke checks; pip check passed |
+| Verification | See repository history | Expanded regression suite, 12 retrieval cases, CI and documentation |
+
+## Requires user configuration or further benchmarking
+
+- Supply a model API key and model ID in local `.env` for generated answers.
+- Optional embeddings and reranker code is present; downloads and live quality
+  evaluation have not been performed in the initial baseline.
+- Build a manually checked held-out investigation benchmark before claiming
+  competitive answer accuracy.

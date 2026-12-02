@@ -51,6 +51,10 @@ class ChatbotTests(unittest.TestCase):
         self.assertTrue(result['truncated'])
         self.assertEqual(len(result['rows']), 3)
 
+    def test_readonly_sql_can_filter_log_timestamps_with_like(self):
+        result = run_sql("SELECT COUNT(*) FROM log_payment_gateway WHERE timestamp_utc LIKE '2026-10-01%' AND status='SUCCESS'")
+        self.assertEqual(result['rows'], [(196,)])
+
     def test_expensive_queries_are_interrupted(self):
         with self.assertRaises(sqlite3.OperationalError):
             run_sql('SELECT COUNT(*) FROM transactions a CROSS JOIN transactions b CROSS JOIN transactions c', timeout=0.001)

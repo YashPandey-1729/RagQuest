@@ -4,7 +4,7 @@ import time
 from .config import INDEX
 from .ingestion import readonly
 
-FUNCTIONS = set('count sum total avg min max round abs coalesce ifnull nullif lower upper substr length replace instr trim ltrim rtrim date datetime time julianday strftime unixepoch typeof group_concat'.split())
+FUNCTIONS = set('count sum total avg min max round abs coalesce ifnull nullif lower upper substr length replace instr trim ltrim rtrim date datetime time julianday strftime unixepoch typeof group_concat like'.split())
 
 
 def schema():

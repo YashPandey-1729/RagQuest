@@ -18,11 +18,11 @@ from src.retrieval import search
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--live', action='store_true', help='Send questions through the configured API')
+    parser.add_argument('--live', action='store_true', help='Generate answers with the local Ollama model')
     args = parser.parse_args()
     load_dotenv(ROOT / '.env')
     if args.live and not configured():
-        parser.error('Configure a local Ollama model or hosted API in .env before running live tests.')
+        parser.error('Set OLLAMA_MODEL in .env before running live tests.')
 
     cases = [json.loads(line) for line in (ROOT / 'evaluation/challenge.jsonl').read_text(encoding='utf-8').splitlines()]
     results = []

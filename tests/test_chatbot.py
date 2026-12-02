@@ -34,7 +34,7 @@ class ChatbotTests(unittest.TestCase):
         self.assertTrue(all(r['kind'] == 'LOG' and '2026-11-01' <= r['timestamp'] <= '2026-11-25T23:59:59Z' for r in rows))
 
     def test_absent_entity_does_not_get_answer(self):
-        with patch.dict(os.environ, {'LLM_API_KEY': '', 'LLM_MODEL': ''}):
+        with patch.dict(os.environ, {'OLLAMA_MODEL': ''}):
             result = investigate('XYZNONEXISTENT999999')
         self.assertEqual(result['evidence'], [])
         self.assertIn('No matching evidence', result['answer'])
@@ -65,7 +65,7 @@ class ChatbotTests(unittest.TestCase):
         self.assertTrue(result['rows'][0][0].startswith('Divya'))
 
     def test_grounded_generation_workflow(self):
-        with patch.dict(os.environ, {'LLM_API_KEY': 'test', 'LLM_MODEL': 'test'}), patch(
+        with patch.dict(os.environ, {'OLLAMA_MODEL': 'test'}), patch(
                 'src.answering.complete', side_effect=['{"queries":[],"sql":[]}',
                 'Siddharth Kapoor is VP of Partnerships. [SQL: employees:EMP-001]']):
             result = investigate('Who is Siddharth Kapoor?')
@@ -73,7 +73,7 @@ class ChatbotTests(unittest.TestCase):
         self.assertIn('[SQL: employees:EMP-001]', result['answer'])
 
     def test_fabricated_citation_withholds_answer(self):
-        with patch.dict(os.environ, {'LLM_API_KEY': 'test', 'LLM_MODEL': 'test'}), patch(
+        with patch.dict(os.environ, {'OLLAMA_MODEL': 'test'}), patch(
                 'src.answering.complete', side_effect=['{"queries":[],"sql":[]}',
                 'An invented person. [EMAIL: EM-NONEXISTENT]']):
             result = investigate('Who is Siddharth Kapoor?')
@@ -81,15 +81,15 @@ class ChatbotTests(unittest.TestCase):
         self.assertIn('validation failed', ' '.join(result['notes']))
 
     def test_sql_aggregate_can_reference_executed_calculation(self):
-        with patch.dict(os.environ, {'LLM_API_KEY': 'test', 'LLM_MODEL': 'test'}), patch(
+        with patch.dict(os.environ, {'OLLAMA_MODEL': 'test'}), patch(
                 'src.answering.complete', side_effect=['{"queries":[],"sql":["SELECT COUNT(*) FROM employees"]}',
                 'The dataset contains 60 employees. [CALC: 1]']):
             result = investigate('How many employees are in the database?')
         self.assertEqual(result['mode'], 'generated')
         self.assertEqual(result['calculations'][0]['rows'], [(60,)])
 
-    def test_api_failure_preserves_search(self):
-        with patch.dict(os.environ, {'LLM_API_KEY': 'test', 'LLM_MODEL': 'test'}), patch(
+    def test_ollama_failure_preserves_search(self):
+        with patch.dict(os.environ, {'OLLAMA_MODEL': 'test'}), patch(
                 'src.answering.complete', side_effect=RuntimeError('Service unavailable')):
             result = investigate('Who is Siddharth Kapoor?')
         self.assertTrue(result['evidence'])
@@ -108,16 +108,17 @@ class CitationTests(unittest.TestCase):
 
 
 class OllamaTests(unittest.TestCase):
-    def test_local_planner_uses_ollama_json_schema_without_credentials(self):
-        config = {'LLM_PROVIDER': 'ollama', 'LLM_MODEL': 'gemma4:e4b', 'LLM_API_KEY': '',
-                  'LLM_BASE_URL': 'http://127.0.0.1:11434'}
+    def test_local_planner_uses_ollama_json_schema(self):
+        config = {'OLLAMA_MODEL': 'gemma4:e4b', 'OLLAMA_BASE_URL': 'http://127.0.0.1:11435',
+                  'OLLAMA_CPU_ONLY': '1'}
         response = io.BytesIO(b'{"message":{"content":"{\\"sql\\": [], \\"queries\\": []}"}}')
         with patch.dict(os.environ, config), patch('urllib.request.urlopen', return_value=response) as request:
             self.assertTrue(configured())
             self.assertEqual(json.loads(complete('Plan in JSON', 'Question', True)), {'sql': [], 'queries': []})
         sent = request.call_args.args[0]
-        self.assertEqual(sent.full_url, 'http://127.0.0.1:11434/api/chat')
-        self.assertIsNone(sent.get_header('Authorization'))
+        self.assertEqual(sent.full_url, 'http://127.0.0.1:11435/api/chat')
+        self.assertEqual(dict(sent.header_items()), {'Content-type': 'application/json'})
         payload = json.loads(sent.data)
         self.assertFalse(payload['think'])
+        self.assertEqual(payload['options']['num_gpu'], 0)
         self.assertEqual(payload['format']['required'], ['queries', 'sql'])

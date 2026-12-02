@@ -15,28 +15,23 @@ Copy-Item .env.example .env
 .venv\Scripts\python -m streamlit run app.py
 ```
 
-The dataset fetcher pins the GitHub commit and records SHA-256 hashes. Raw data,
-indexes, model caches, and credentials are not committed. See `docs/PROGRESS.md`
-for implementation stages.
+The dataset fetcher pins the GitHub commit and records SHA-256 hashes. Git
+ignores raw data, indexes, model caches, and local `.env` overrides.
 
-## Enable generated answers
-
-### Local model with Ollama
+## Local model with Ollama
 
 Install [Ollama](https://ollama.com/download), start it, and run `ollama pull gemma4:e4b`.
 Set the following values in the local `.env` file and restart Streamlit.
 
 ```dotenv
-LLM_PROVIDER=ollama
-LLM_MODEL=gemma4:e4b
-LLM_BASE_URL=http://127.0.0.1:11434
-LLM_API_KEY=
+OLLAMA_MODEL=gemma4:e4b
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_CPU_ONLY=0
 ```
 
-The model runs on your computer without per-request fees or an API key. Allow
-time for the model download and the first answer. The app uses Ollama's local
-chat endpoint with a 16,384-token context for the question and source excerpts.
-If Ollama's GPU runner fails, set `LLM_OLLAMA_CPU_ONLY=1` in `.env` to run on
+The model runs on your computer. Allow time for the model download and the
+first answer. The app uses a 16,384-token context for the question and source
+excerpts. If Ollama's GPU runner fails, set `OLLAMA_CPU_ONLY=1` in `.env` to run on
 the CPU. This can increase answer times.
 
 On Windows, you can also try the Vulkan backend without changing the running
@@ -51,29 +46,10 @@ $env:OLLAMA_NUM_PARALLEL = '1'
 ollama serve
 ```
 
-Leave that server running. Set `LLM_BASE_URL=http://127.0.0.1:11435` and
-`LLM_OLLAMA_CPU_ONLY=0` in `.env`, then restart RagQuest.
+Leave that server running. Set `OLLAMA_BASE_URL=http://127.0.0.1:11435` in `.env`
+with `OLLAMA_CPU_ONLY=0`, then restart RagQuest.
 
-### Hosted API
-
-Edit the local `.env` file:
-
-```dotenv
-LLM_PROVIDER=hosted
-LLM_API_KEY=your-provider-key
-LLM_MODEL=gpt-4.1-mini
-LLM_BASE_URL=https://api.openai.com/v1
-```
-
-Use a provider supporting the Chat Completions API and JSON response format.
-For OpenAI, create a key at [API Keys](https://platform.openai.com/api-keys).
-For a different provider, use its endpoint and an available model ID. Restart Streamlit after
-changing configuration. Never commit `.env` or paste credentials into chat.
-Dataset excerpts and executed query results are sent to your configured model
-service when generation is enabled. Requests can incur provider charges.
-
-Without model configuration, RagQuest runs as an offline evidence search desk
-with a SQL workbench. It does not label retrieved snippets as generated answers.
+Leave `OLLAMA_MODEL` blank to use evidence search and the SQL workbench alone.
 
 ## Architecture
 
@@ -137,7 +113,7 @@ retrieval. Missing semantic indexes cause a visible fallback to keyword search.
 .venv\Scripts\python -m pip check
 ```
 
-Add `--live` to `scripts/test_challenges.py` after configuring your model. The
+Add `--live` to `scripts/test_challenges.py` after starting Ollama. The
 five questions cover incident timelines, policy enforcement, payment
 reconciliation, agency payouts, and eligibility versus recorded status. The
 live report contains generated answers and independent references for manual
@@ -148,7 +124,7 @@ no extraction warnings. All 19 regression tests and the 12 development retrieval
 cases passed. This is a
 small source-retrieval smoke set, not a measure of answer accuracy or expected
 competition performance. Model workflows are tested with mocked responses;
-live provider quality and optional model downloads need separate verification.
+live Ollama output and optional model downloads need separate verification.
 GitHub Actions runs ingestion, tests, and retrieval evaluation on the pinned
 dataset snapshot.
 
